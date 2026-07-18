@@ -13,7 +13,7 @@ import {
   Star, CheckCircle2, ArrowRight, Activity,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { OnboardingWidget } from "./onboarding-widget"
+import { OnboardingWidget } from "@/components/dashboard/onboarding-widget"
 
 type MissionWithEntries = DailyMission & {
   entries: (ActivityEntry & { activityDefinition: ActivityDefinition })[]

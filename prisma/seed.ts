@@ -82,88 +82,9 @@ async function main() {
   });
   console.log(`✓ Super Admin workspace member seeded with ADMIN role`);
 
-  // 5. Seed Activity Categories (idempotent via name+workspaceId uniqueness)
-  const existingCats = await prisma.category.findMany({ where: { workspaceId: workspace.id } });
-
-  if (existingCats.length === 0) {
-    const networkMarketingCat = await prisma.category.create({
-      data: { name: 'Network Marketing', workspaceId: workspace.id, orderIndex: 1 },
-    });
-
-    const freelancingCat = await prisma.category.create({
-      data: { name: 'Freelancing', workspaceId: workspace.id, orderIndex: 2 },
-    });
-
-    await prisma.activityDefinition.createMany({
-      data: [
-        {
-          categoryId: networkMarketingCat.id,
-          name: 'New Contacts',
-          inputType: InputType.NUMBER,
-          approvalType: ApprovalType.AUTO,
-          pointsFormula: 'value * 1',
-          dailyTarget: 5,
-          xpReward: 10,
-          orderIndex: 1,
-          isRequired: true,
-          isPriority: true,
-        },
-        {
-          categoryId: networkMarketingCat.id,
-          name: 'Follow-ups',
-          inputType: InputType.NUMBER,
-          approvalType: ApprovalType.AUTO,
-          pointsFormula: 'value * 2',
-          dailyTarget: 3,
-          xpReward: 15,
-          orderIndex: 2,
-          isRequired: true,
-          isPriority: false,
-        },
-        {
-          categoryId: networkMarketingCat.id,
-          name: 'Office Visitors',
-          inputType: InputType.NUMBER,
-          approvalType: ApprovalType.LEADER,
-          pointsFormula: 'value * 5',
-          dailyTarget: 1,
-          xpReward: 50,
-          orderIndex: 3,
-          isRequired: false,
-          isPriority: false,
-        },
-        {
-          categoryId: freelancingCat.id,
-          name: 'Cold Outreach Messages',
-          inputType: InputType.NUMBER,
-          approvalType: ApprovalType.AUTO,
-          pointsFormula: 'value * 1',
-          dailyTarget: 10,
-          xpReward: 10,
-          orderIndex: 1,
-          isRequired: false,
-          isPriority: false,
-        },
-      ],
-    });
-    console.log('✓ Default Categories and Activities seeded');
-  } else {
-    console.log(`✓ Categories already exist (${existingCats.length} found) — skipping`);
-  }
-
-  // 6. Automation Rules
-  const existingRules = await prisma.automationRule.findMany({ where: { workspaceId: workspace.id } });
-  if (existingRules.length === 0) {
-    await prisma.automationRule.create({
-      data: {
-        workspaceId: workspace.id,
-        name: '30-Day Streak Bonus',
-        condition: 'STREAK >= 30',
-        action: 'AWARD_XP_500',
-      },
-    });
-    console.log('✓ Gamification Rules seeded');
-  }
+  // 5. Removed Demo Data per user request
+  // No fake categories, activities, or templates are seeded here.
+  // The system starts completely blank for the Super Admin to configure.
 
   console.log('\n🚀 Seed complete. Super Admin: maxwelldivine27@gmail.com');
 }
