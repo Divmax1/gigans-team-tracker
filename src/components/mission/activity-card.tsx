@@ -26,7 +26,7 @@ export const ActivityCard = React.memo(function ActivityCard({
     setLocalValue(value)
   }, [value])
 
-  const target = activity.dailyTarget ?? 0
+  const target = activity.target ?? 0
   const progress = target > 0 ? Math.min(100, (localValue / target) * 100) : 0
   const isComplete = target > 0 && localValue >= target
   const remaining = Math.max(0, target - localValue)

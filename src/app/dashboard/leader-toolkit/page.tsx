@@ -24,10 +24,10 @@ export default async function LeaderToolkitPage() {
     return redirect('/dashboard')
   }
 
-  const templates = await prisma.leaderTemplate.findMany({
+  const items = await prisma.toolkitItem.findMany({
     where: { workspaceId: member.workspaceId },
     orderBy: { createdAt: 'desc' }
   })
 
-  return <LeaderClient templates={templates} role={member.role} workspaceId={member.workspaceId} />
+  return <LeaderClient items={items} role={member.role} workspaceId={member.workspaceId} />
 }

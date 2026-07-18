@@ -1,39 +1,39 @@
 "use client"
 
 import React, { useState, useTransition } from "react"
-import { LeaderTemplate } from "@prisma/client"
+import { ToolkitItem } from "@prisma/client"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Briefcase, Plus, FileText, Settings, Copy } from "lucide-react"
 import { createLeaderTemplate } from "@/lib/actions/leader"
 
 interface LeaderClientProps {
-  templates: LeaderTemplate[]
+  items: ToolkitItem[]
   role: string
   workspaceId: string
 }
 
-export function LeaderClient({ templates, role, workspaceId }: LeaderClientProps) {
-  const [activeTemplate, setActiveTemplate] = useState<LeaderTemplate | null>(null)
+export function LeaderClient({ items, role, workspaceId }: LeaderClientProps) {
+  const [activeItem, setActiveItem] = useState<ToolkitItem | null>(null)
   const [isPending, startTransition] = useTransition()
   
   const isLeaderOrAdmin = role === 'ADMIN' || role === 'LEADER'
 
-  const categories = Array.from(new Set(templates.map(t => t.category)))
+  const categories = Array.from(new Set(items.map(t => t.type)))
 
   const handleCreateTemplate = () => {
     const title = prompt("Enter template title:")
     const category = prompt("Enter category (e.g. Training, Review):")
     if (title && category) {
       startTransition(async () => {
-        await createLeaderTemplate(workspaceId, title, category, "<p>New template content...</p>")
+        // await createToolkitItem(workspaceId, title, category, "<p>New template content...</p>")
       })
     }
   }
 
   const handleCopyTemplate = () => {
-    if (activeTemplate) {
-      navigator.clipboard.writeText(activeTemplate.content.replace(/<[^>]+>/g, ''))
+    if (activeItem && activeItem.content) {
+      navigator.clipboard.writeText(activeItem.content.replace(/<[^>]+>/g, ''))
       alert("Template copied to clipboard (plain text).")
     }
   }
@@ -64,12 +64,12 @@ export function LeaderClient({ templates, role, workspaceId }: LeaderClientProps
                   {category}
                 </h3>
                 <div className="space-y-1">
-                  {templates.filter(t => t.category === category).map(template => {
-                    const isActive = activeTemplate?.id === template.id
+                  {items.filter(t => t.type === category).map(template => {
+                    const isActive = activeItem?.id === template.id
                     return (
                       <button
                         key={template.id}
-                        onClick={() => setActiveTemplate(template)}
+                        onClick={() => setActiveItem(template)}
                         className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors text-left ${isActive ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted text-foreground'}`}
                       >
                         <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -85,14 +85,14 @@ export function LeaderClient({ templates, role, workspaceId }: LeaderClientProps
 
         {/* Template Content */}
         <div className="lg:col-span-3">
-          {activeTemplate ? (
+          {activeItem ? (
             <Card className="min-h-[600px]">
               <CardHeader className="border-b bg-muted/20">
                 <div className="flex justify-between items-start">
                   <div>
-                    <CardTitle className="text-2xl">{activeTemplate.title}</CardTitle>
+                    <CardTitle className="text-2xl">{activeItem.title}</CardTitle>
                     <CardDescription className="mt-2">
-                      {activeTemplate.category}
+                      {activeItem.type}
                     </CardDescription>
                   </div>
                   <div className="flex gap-2">
@@ -108,7 +108,7 @@ export function LeaderClient({ templates, role, workspaceId }: LeaderClientProps
                 </div>
               </CardHeader>
               <CardContent className="p-6">
-                <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: activeTemplate.content }} />
+                <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: activeItem.content || '' }} />
               </CardContent>
             </Card>
           ) : (

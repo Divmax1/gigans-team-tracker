@@ -27,7 +27,7 @@ export default async function AnalyticsPage() {
     orderBy: { date: 'asc' },
     include: {
       entries: {
-        include: { activityDefinition: { include: { category: true } } },
+        include: { activityDefinition: { include: { pillar: true } } },
       },
     },
   })
@@ -50,7 +50,7 @@ export default async function AnalyticsPage() {
   const catMap = new Map<string, { name: string; points: number }>()
   for (const mission of missions) {
     for (const entry of mission.entries) {
-      const catName = entry.activityDefinition.category?.name ?? 'Uncategorized'
+      const catName = entry.activityDefinition.pillar?.name ?? 'Uncategorized'
       const existing = catMap.get(catName) ?? { name: catName, points: 0 }
       catMap.set(catName, { name: catName, points: existing.points + entry.pointsEarned })
     }

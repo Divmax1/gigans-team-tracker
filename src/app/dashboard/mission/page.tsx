@@ -19,7 +19,7 @@ export default async function DailyMissionPage() {
 
   const workspaceId = member?.workspaceId
 
-  const categories = await prisma.category.findMany({
+  const pillars = await prisma.pillar.findMany({
     where: workspaceId ? { workspaceId } : {},
     include: {
       activities: {
@@ -30,13 +30,13 @@ export default async function DailyMissionPage() {
     orderBy: { orderIndex: 'asc' },
   })
 
-  const allActivities = categories.flatMap(c => c.activities)
+  const allActivities = pillars.flatMap((c: any) => c.activities)
   const displayName = member?.user?.name ?? user.email?.split('@')[0] ?? 'Gigan'
 
   return (
     <div className="min-h-full">
       <MissionClient
-        categories={categories}
+        pillars={pillars}
         allActivities={allActivities}
         userName={displayName}
         streak={member?.currentStreak ?? 0}

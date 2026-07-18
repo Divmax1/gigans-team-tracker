@@ -15,6 +15,7 @@ model User {
   id           String   @id @default(uuid())
   email        String   @unique
   name         String
+  avatarUrl    String?
   passwordHash String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -50,13 +51,14 @@ model Workspace {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   members         WorkspaceMember[]
-  categories      Category[]
+  pillars         Pillar[]
   automationRules AutomationRule[]
   auditLogs       AuditLog[]
-  
+
   settings        WorkspaceSettings?
   sopFolders      SOPFolder[]
-  leaderTemplates LeaderTemplate[]
+  toolkitFolders  ToolkitFolder[]
+  toolkitItems    ToolkitItem[]
   onboardingTasks OnboardingTask[]
 }
 
@@ -88,8 +90,10 @@ model WorkspaceMember {
   reviews         MonthlyReview[] @relation("TargetMember")
   authoredReviews MonthlyReview[] @relation("AuthorLeader")
 
-  sopCompletions      SOPCompletion[]
-  onboardingProgress  OnboardingProgress[]
+  sopCompletions     SOPCompletion[]
+  onboardingProgress OnboardingProgress[]
+  authoredArticles   SOPArticle[]         @relation("ArticleAuthor")
+  updatedArticles    SOPArticle[]         @relation("ArticleUpdater")
 }
 
 enum Role {
@@ -98,9 +102,9 @@ enum Role {
   MEMBER
 }
 
-// --- DYNAMIC ACTIVITY ENGINE ---
+// --- DYNAMIC ACTIVITY ENGINE 2.0 ---
 
-model Category {
+model Pillar {
   id          String   @id @default(uuid())
   workspaceId String
   name        String
@@ -113,18 +117,19 @@ model Category {
 }
 
 model ActivityDefinition {
-  id           String       @id @default(uuid())
-  categoryId   String
-  name         String
-  description  String?
-  inputType    InputType // NUMBER, BOOLEAN, TEXT
-  approvalType ApprovalType @default(AUTO) // AUTO, LEADER, ADMIN
+  id               String       @id @default(uuid())
+  pillarId         String
+  name             String
+  description      String?
+  question         String?
+  frequency        Frequency    @default(DAILY)
+  inputType        InputType // NUMBER, BOOLEAN, TEXT, LONG_TEXT, PERCENTAGE, CURRENCY
+  approvalType     ApprovalType @default(AUTO) // AUTO, LEADER, ADMIN
+  evidenceRequired Boolean      @default(false)
 
   // Formula & Targets (Configured by admins)
   pointsFormula String? // E.g. "value * 2"
-  dailyTarget   Int?
-  weeklyTarget  Int?
-  monthlyTarget Int?
+  target        Int? // Unified target for the frequency period
   xpReward      Int     @default(0)
 
   isActive   Boolean  @default(true)
@@ -134,14 +139,23 @@ model ActivityDefinition {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  category Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  entries  ActivityEntry[]
+  pillar  Pillar          @relation(fields: [pillarId], references: [id], onDelete: Cascade)
+  entries ActivityEntry[]
+}
+
+enum Frequency {
+  DAILY
+  WEEKLY
+  MONTHLY
 }
 
 enum InputType {
   NUMBER
   BOOLEAN
   TEXT
+  LONG_TEXT
+  PERCENTAGE
+  CURRENCY
 }
 
 enum ApprovalType {
@@ -190,6 +204,11 @@ model ActivityEntry {
   numericValue Int?
   booleanValue Boolean?
   textValue    String?
+
+  // Evidence & Leader Approval
+  evidenceUrl   String?
+  leaderComment String?
+  isOverridden  Boolean @default(false)
 
   // Points awarded based on the formula engine
   pointsEarned Int         @default(0)
@@ -277,14 +296,14 @@ model AuditLog {
 // --- ORGANIZATION SETTINGS & SCORING ---
 
 model WorkspaceSettings {
-  id                 String   @id @default(uuid())
-  workspaceId        String   @unique
-  baseXpMultiplier   Float    @default(1.0)
-  streakBonusRate    Int      @default(5) // percentage per day
-  weekendMultiplier  Float    @default(2.0)
-  dailyMissionXp     Int      @default(100)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                String   @id @default(uuid())
+  workspaceId       String   @unique
+  baseXpMultiplier  Float    @default(1.0)
+  streakBonusRate   Int      @default(5) // percentage per day
+  weekendMultiplier Float    @default(2.0)
+  dailyMissionXp    Int      @default(100)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 }
@@ -294,6 +313,7 @@ model WorkspaceSettings {
 model SOPFolder {
   id          String   @id @default(uuid())
   workspaceId String
+  parentId    String?
   name        String
   description String?
   orderIndex  Int      @default(0)
@@ -301,20 +321,31 @@ model SOPFolder {
   updatedAt   DateTime @updatedAt
 
   workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent    SOPFolder?   @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  SOPFolder[]  @relation("FolderHierarchy")
   articles  SOPArticle[]
 }
 
 model SOPArticle {
-  id          String   @id @default(uuid())
+  id          String  @id @default(uuid())
   folderId    String
+  slug        String
   title       String
-  content     String   // Rich text / markdown / HTML
-  isPublished Boolean  @default(false)
-  orderIndex  Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  content     String // Rich text / markdown / HTML
+  isPublished Boolean @default(false)
+  isArchived  Boolean @default(false)
+  views       Int     @default(0)
+  orderIndex  Int     @default(0)
 
-  folder      SOPFolder       @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  authorId    String?
+  updatedById String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  folder      SOPFolder        @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  author      WorkspaceMember? @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy   WorkspaceMember? @relation("ArticleUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
   completions SOPCompletion[]
 }
 
@@ -332,16 +363,45 @@ model SOPCompletion {
 
 // --- LEADER TOOLKIT ---
 
-model LeaderTemplate {
+model ToolkitFolder {
   id          String   @id @default(uuid())
   workspaceId String
-  title       String
-  category    String   // e.g., "Training Outline", "Weekly Review"
-  content     String
+  parentId    String?
+  name        String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent    ToolkitFolder?  @relation("ToolkitHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  ToolkitFolder[] @relation("ToolkitHierarchy")
+  items     ToolkitItem[]
+}
+
+model ToolkitItem {
+  id          String          @id @default(uuid())
+  workspaceId String
+  folderId    String?
+  type        ToolkitItemType @default(TEMPLATE)
+  title       String
+  content     String? // For scripts, templates, notes
+  fileUrl     String? // For PDFs, videos, audio, images
+  isPinned    Boolean         @default(false)
+  isFavorite  Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folder    ToolkitFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+}
+
+enum ToolkitItemType {
+  TEMPLATE
+  SCRIPT
+  FILE
+  VIDEO
+  AUDIO
+  IMAGE
+  QUESTION_BANK
 }
 
 // --- ONBOARDING SYSTEM ---
@@ -361,10 +421,10 @@ model OnboardingTask {
 }
 
 model OnboardingProgress {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   taskId      String
   memberId    String
-  isCompleted Boolean  @default(false)
+  isCompleted Boolean   @default(false)
   completedAt DateTime?
 
   task   OnboardingTask  @relation(fields: [taskId], references: [id], onDelete: Cascade)

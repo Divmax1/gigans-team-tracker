@@ -12,8 +12,8 @@ export async function createLeaderTemplate(workspaceId: string, title: string, c
   const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id, workspaceId } })
   if (!member || (member.role !== 'ADMIN' && member.role !== 'LEADER')) throw new Error("Unauthorized")
 
-  const template = await prisma.leaderTemplate.create({
-    data: { workspaceId, title, category, content }
+  const template = await prisma.toolkitItem.create({
+    data: { workspaceId, title, content, type: "TEMPLATE" }
   })
   
   revalidatePath('/dashboard/leader-toolkit')
@@ -25,15 +25,15 @@ export async function updateLeaderTemplate(templateId: string, title: string, ca
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error("Unauthorized")
 
-  const template = await prisma.leaderTemplate.findUnique({ where: { id: templateId } })
+  const template = await prisma.toolkitItem.findUnique({ where: { id: templateId } })
   if (!template) throw new Error("Template not found")
 
   const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id, workspaceId: template.workspaceId } })
   if (!member || (member.role !== 'ADMIN' && member.role !== 'LEADER')) throw new Error("Unauthorized")
 
-  const updated = await prisma.leaderTemplate.update({
+  const updated = await prisma.toolkitItem.update({
     where: { id: templateId },
-    data: { title, category, content }
+    data: { title, content }
   })
 
   revalidatePath('/dashboard/leader-toolkit')
@@ -45,13 +45,13 @@ export async function deleteLeaderTemplate(templateId: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error("Unauthorized")
 
-  const template = await prisma.leaderTemplate.findUnique({ where: { id: templateId } })
+  const template = await prisma.toolkitItem.findUnique({ where: { id: templateId } })
   if (!template) throw new Error("Template not found")
 
   const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id, workspaceId: template.workspaceId } })
   if (!member || (member.role !== 'ADMIN' && member.role !== 'LEADER')) throw new Error("Unauthorized")
 
-  await prisma.leaderTemplate.delete({
+  await prisma.toolkitItem.delete({
     where: { id: templateId }
   })
 

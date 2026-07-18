@@ -26,8 +26,8 @@ export default async function AdminPage() {
     return redirect('/dashboard')
   }
 
-  // Fetch categories and activities for the builder
-  const categories = await prisma.category.findMany({
+  // Fetch pillars and their activities for this workspace
+  const pillars = await prisma.pillar.findMany({
     where: { workspaceId: currentUser.workspaceId },
     include: {
       activities: {
@@ -47,7 +47,7 @@ export default async function AdminPage() {
 
   return (
     <AdminClient 
-      categories={categories} 
+      pillars={pillars} 
       workspaceId={workspace.id}
       organization={workspace.organization}
       settings={workspace.settings}

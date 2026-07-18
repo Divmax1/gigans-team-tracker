@@ -82,9 +82,17 @@ async function main() {
   });
   console.log(`✓ Super Admin workspace member seeded with ADMIN role`);
 
-  // 5. Removed Demo Data per user request
-  // No fake categories, activities, or templates are seeded here.
-  // The system starts completely blank for the Super Admin to configure.
+  // 5. Seed Default Gigans Performance Framework
+  const { seedDefaultFramework } = require('../src/lib/seed/default-framework');
+  
+  // Check if pillars exist to avoid duplicate seeding on re-runs
+  const existingPillars = await prisma.pillar.count({ where: { workspaceId: workspace.id } });
+  if (existingPillars === 0) {
+    await seedDefaultFramework(workspace.id);
+    console.log(`✓ Default Gigans Performance Framework seeded`);
+  } else {
+    console.log(`✓ Framework already exists, skipping seed`);
+  }
 
   console.log('\n🚀 Seed complete. Super Admin: maxwelldivine27@gmail.com');
 }

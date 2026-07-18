@@ -23,7 +23,7 @@ export function calculateLiveScore(
     }
 
     const value = entries[activity.id] || 0
-    const target = activity.dailyTarget || 0
+    const target = activity.target || 0
 
     // Evaluate points formula safely
     if (activity.pointsFormula) {

@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useTransition } from "react"
-import { Category, ActivityDefinition, Organization, WorkspaceSettings } from "@prisma/client"
+import { ActivityDefinition, Pillar, Organization, WorkspaceSettings } from "@prisma/client"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,13 +12,13 @@ import { Plus, Settings2, GripVertical, CheckCircle2 } from "lucide-react"
 import { updateOrganization, updateWorkspaceSettings } from "@/lib/actions/organization"
 
 interface AdminClientProps {
-  categories: (Category & { activities: ActivityDefinition[] })[]
+  pillars: (Pillar & { activities: ActivityDefinition[] })[]
   workspaceId: string
   organization: Organization
   settings: WorkspaceSettings | null
 }
 
-export function AdminClient({ categories, workspaceId, organization, settings }: AdminClientProps) {
+export function AdminClient({ pillars, workspaceId, organization, settings }: AdminClientProps) {
   const [activeTab, setActiveTab] = useState("activities")
   const [isPending, startTransition] = useTransition()
 
@@ -82,24 +82,24 @@ export function AdminClient({ categories, workspaceId, organization, settings }:
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold">Categories & Activities</h2>
-              <Button size="sm" className="gap-2"><Plus className="w-4 h-4"/> New Category</Button>
+              <h2 className="text-2xl font-bold">Pillars & Activities</h2>
+              <Button size="sm" className="gap-2"><Plus className="w-4 h-4"/> New Pillar</Button>
             </div>
 
-            {categories.map(category => (
-              <Card key={category.id} className="overflow-hidden">
+            {pillars.map(pillar => (
+              <Card key={pillar.id} className="overflow-hidden">
                 <CardHeader className="bg-muted/20 border-b py-4">
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-lg flex items-center gap-2">
                       <GripVertical className="w-4 h-4 text-muted-foreground cursor-move" />
-                      {category.name}
+                      {pillar.name}
                     </CardTitle>
-                    <Button variant="ghost" size="sm" className="h-8">Edit Category</Button>
+                    <Button variant="ghost" size="sm" className="h-8">Edit Pillar</Button>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                  {category.activities.map((activity, idx) => (
-                    <div key={activity.id} className={`flex items-center justify-between p-4 ${idx !== category.activities.length - 1 ? 'border-b' : ''}`}>
+                  {pillar.activities.map((activity, idx) => (
+                    <div key={activity.id} className={`flex items-center justify-between p-4 ${idx !== pillar.activities.length - 1 ? 'border-b' : ''}`}>
                       <div className="flex items-center gap-4">
                         <GripVertical className="w-4 h-4 text-muted-foreground cursor-move" />
                         <div>
@@ -120,7 +120,7 @@ export function AdminClient({ categories, workspaceId, organization, settings }:
                   ))}
                   <div className="p-4 bg-primary/5 flex justify-center">
                     <Button variant="ghost" size="sm" className="text-primary gap-2 w-full border-dashed border-2 border-primary/20">
-                      <Plus className="w-4 h-4" /> Add Activity to {category.name}
+                      <Plus className="w-4 h-4" /> Add Activity to {pillar.name}
                     </Button>
                   </div>
                 </CardContent>

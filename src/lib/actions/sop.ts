@@ -31,8 +31,10 @@ export async function createSOPArticle(folderId: string, title: string, content:
   const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id, workspaceId: folder.workspaceId } })
   if (!member || member.role !== 'ADMIN') throw new Error("Unauthorized or not an admin")
 
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
+
   const article = await prisma.sOPArticle.create({
-    data: { folderId, title, content, isPublished: true }
+    data: { folderId, title, slug, content, isPublished: true, authorId: member.id }
   })
 
   revalidatePath('/dashboard/knowledge-base')

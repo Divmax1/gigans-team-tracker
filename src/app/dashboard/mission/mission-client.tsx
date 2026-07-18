@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useMemo, useCallback, useEffect } from "react"
-import { ActivityDefinition, Category } from "@prisma/client"
+import { ActivityDefinition, Pillar } from "@prisma/client"
 import { ActivityCard } from "@/components/mission/activity-card"
 import { Progress } from "@/components/ui/progress"
 import { Card, CardContent } from "@/components/ui/card"
@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/utils"
 
 interface MissionClientProps {
-  categories: (Category & { activities: ActivityDefinition[] })[]
+  pillars: (Pillar & { activities: ActivityDefinition[] })[]
   allActivities: ActivityDefinition[]
   userName: string
   streak: number
@@ -34,7 +34,7 @@ const COMPLETION_MESSAGES = [
   "Streak secured. Rest. Recover. Repeat.",
 ]
 
-export function MissionClient({ categories, allActivities, userName, streak, level }: MissionClientProps) {
+export function MissionClient({ pillars, allActivities, userName, streak, level }: MissionClientProps) {
   const [entries, setEntries] = useState<Record<string, number>>({})
   const [reflections, setReflections] = useState({
     biggestWin: '',
@@ -254,21 +254,21 @@ export function MissionClient({ categories, allActivities, userName, streak, lev
               </Card>
             )}
 
-            {/* Activity Categories */}
+            {/* Activity Pillars */}
             <div className="space-y-10">
-              {categories.map(category => (
-                <section key={category.id} className="space-y-4">
+              {pillars.map(pillar => (
+                <section key={pillar.id} className="space-y-4">
                   <div className="flex items-center gap-3">
                     <h2 className="text-base font-bold uppercase tracking-wider text-muted-foreground">
-                      {category.name}
+                      {pillar.name}
                     </h2>
                     <div className="flex-1 h-px bg-border" />
                     <span className="text-xs text-muted-foreground">
-                      {category.activities.length} {category.activities.length === 1 ? 'activity' : 'activities'}
+                      {pillar.activities.length} {pillar.activities.length === 1 ? 'activity' : 'activities'}
                     </span>
                   </div>
                   <div className="space-y-3">
-                    {category.activities.map(activity => (
+                    {pillar.activities.map((activity: ActivityDefinition) => (
                       <ActivityCard
                         key={activity.id}
                         activity={activity}
@@ -276,8 +276,8 @@ export function MissionClient({ categories, allActivities, userName, streak, lev
                         onChange={handleValueChange}
                       />
                     ))}
-                    {category.activities.length === 0 && (
-                      <p className="text-sm text-muted-foreground italic py-2">No activities in this category.</p>
+                    {pillar.activities.length === 0 && (
+                      <p className="text-sm text-muted-foreground italic py-2">No activities in this pillar.</p>
                     )}
                   </div>
                 </section>
