@@ -1,0 +1,374 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- SYSTEM ACCOUNTS ---
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspaceMemberships WorkspaceMember[]
+}
+
+// --- MULTI-TENANT ORGANIZATIONS & WORKSPACES ---
+
+model Organization {
+  id           String   @id @default(uuid())
+  name         String
+  logo         String?
+  teamName     String?
+  teamColor    String?
+  teamMotto    String?
+  teamVision   String?
+  teamCurrency String?  @default("Points")
+  timeZone     String   @default("UTC")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspaces Workspace[]
+}
+
+model Workspace {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  members         WorkspaceMember[]
+  categories      Category[]
+  automationRules AutomationRule[]
+  auditLogs       AuditLog[]
+  
+  settings        WorkspaceSettings?
+  sopFolders      SOPFolder[]
+  leaderTemplates LeaderTemplate[]
+  onboardingTasks OnboardingTask[]
+}
+
+model WorkspaceMember {
+  id          String  @id @default(uuid())
+  userId      String
+  workspaceId String
+  role        Role    @default(MEMBER) // ADMIN, LEADER, MEMBER
+  leaderId    String? // Self-referencing to assign a leader
+
+  // Gamification & Progress
+  xp            Int @default(0)
+  level         Int @default(1)
+  currentStreak Int @default(0)
+  longestStreak Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  leader      WorkspaceMember?  @relation("LeaderToMembers", fields: [leaderId], references: [id])
+  teamMembers WorkspaceMember[] @relation("LeaderToMembers")
+
+  missions        DailyMission[]
+  coachingNotes   CoachingNote[]  @relation("TargetMember")
+  authoredNotes   CoachingNote[]  @relation("AuthorLeader")
+  reviews         MonthlyReview[] @relation("TargetMember")
+  authoredReviews MonthlyReview[] @relation("AuthorLeader")
+
+  sopCompletions      SOPCompletion[]
+  onboardingProgress  OnboardingProgress[]
+}
+
+enum Role {
+  ADMIN
+  LEADER
+  MEMBER
+}
+
+// --- DYNAMIC ACTIVITY ENGINE ---
+
+model Category {
+  id          String   @id @default(uuid())
+  workspaceId String
+  name        String
+  description String?
+  orderIndex  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  workspace  Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  activities ActivityDefinition[]
+}
+
+model ActivityDefinition {
+  id           String       @id @default(uuid())
+  categoryId   String
+  name         String
+  description  String?
+  inputType    InputType // NUMBER, BOOLEAN, TEXT
+  approvalType ApprovalType @default(AUTO) // AUTO, LEADER, ADMIN
+
+  // Formula & Targets (Configured by admins)
+  pointsFormula String? // E.g. "value * 2"
+  dailyTarget   Int?
+  weeklyTarget  Int?
+  monthlyTarget Int?
+  xpReward      Int     @default(0)
+
+  isActive   Boolean  @default(true)
+  isPriority Boolean  @default(false)
+  isRequired Boolean  @default(true)
+  orderIndex Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  category Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  entries  ActivityEntry[]
+}
+
+enum InputType {
+  NUMBER
+  BOOLEAN
+  TEXT
+}
+
+enum ApprovalType {
+  AUTO
+  LEADER
+  ADMIN
+}
+
+// --- DAILY CHECK-INS & TRACKING ---
+
+model DailyMission {
+  id       String   @id @default(uuid())
+  memberId String
+  date     DateTime // The logical date of the check-in
+
+  // Reflection System
+  biggestWin       String?
+  biggestChallenge String?
+  learnings        String?
+  focusTomorrow    String?
+
+  // Aggregated Score (calculated by formula engine)
+  dailyScore Int @default(0)
+
+  // AI Coaching & Metadata (Future-proofing)
+  startedAt       DateTime  @default(now())
+  submittedAt     DateTime?
+  editCount       Int       @default(0)
+  idleTimeSeconds Int       @default(0)
+  isCompleted     Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  member      WorkspaceMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  entries     ActivityEntry[]
+  attachments Attachment[]
+}
+
+model ActivityEntry {
+  id                   String @id @default(uuid())
+  missionId            String
+  activityDefinitionId String
+
+  // Actual values input by the user
+  numericValue Int?
+  booleanValue Boolean?
+  textValue    String?
+
+  // Points awarded based on the formula engine
+  pointsEarned Int         @default(0)
+  status       EntryStatus @default(APPROVED) // PENDING, APPROVED, REJECTED
+
+  createdAt DateTime @default(now())
+
+  mission            DailyMission       @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  activityDefinition ActivityDefinition @relation(fields: [activityDefinitionId], references: [id], onDelete: Cascade)
+}
+
+enum EntryStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Attachment {
+  id        String   @id @default(uuid())
+  missionId String
+  fileUrl   String
+  fileType  String // image/png, application/pdf, audio/mp3
+  createdAt DateTime @default(now())
+
+  mission DailyMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+}
+
+// --- COACHING & REVIEWS ---
+
+model CoachingNote {
+  id             String   @id @default(uuid())
+  targetMemberId String
+  authorId       String
+  content        String
+  createdAt      DateTime @default(now())
+
+  targetMember WorkspaceMember @relation("TargetMember", fields: [targetMemberId], references: [id], onDelete: Cascade)
+  author       WorkspaceMember @relation("AuthorLeader", fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model MonthlyReview {
+  id             String @id @default(uuid())
+  targetMemberId String
+  authorId       String
+  monthYear      String // E.g. "2026-06"
+
+  strengths      String
+  weaknesses     String
+  goals          String
+  nextMonthPlan  String
+  memberResponse String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  targetMember WorkspaceMember @relation("TargetMember", fields: [targetMemberId], references: [id], onDelete: Cascade)
+  author       WorkspaceMember @relation("AuthorLeader", fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+// --- AUTOMATION & AUDIT ---
+
+model AutomationRule {
+  id          String   @id @default(uuid())
+  workspaceId String
+  name        String
+  condition   String // Logical condition, e.g. "STREAK >= 30"
+  action      String // Action to take, e.g. "AWARD_XP_500"
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  workspaceId String
+  actionType  String // e.g. "SCORING_UPDATED", "MEMBER_DELETED"
+  actorId     String? // The user who performed the action
+  details     String // JSON string of changes
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+// --- ORGANIZATION SETTINGS & SCORING ---
+
+model WorkspaceSettings {
+  id                 String   @id @default(uuid())
+  workspaceId        String   @unique
+  baseXpMultiplier   Float    @default(1.0)
+  streakBonusRate    Int      @default(5) // percentage per day
+  weekendMultiplier  Float    @default(2.0)
+  dailyMissionXp     Int      @default(100)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+// --- STANDARD OPERATING PROCEDURES (KNOWLEDGE BASE) ---
+
+model SOPFolder {
+  id          String   @id @default(uuid())
+  workspaceId String
+  name        String
+  description String?
+  orderIndex  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  articles  SOPArticle[]
+}
+
+model SOPArticle {
+  id          String   @id @default(uuid())
+  folderId    String
+  title       String
+  content     String   // Rich text / markdown / HTML
+  isPublished Boolean  @default(false)
+  orderIndex  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  folder      SOPFolder       @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  completions SOPCompletion[]
+}
+
+model SOPCompletion {
+  id          String   @id @default(uuid())
+  articleId   String
+  memberId    String
+  completedAt DateTime @default(now())
+
+  article SOPArticle      @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  member  WorkspaceMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, memberId])
+}
+
+// --- LEADER TOOLKIT ---
+
+model LeaderTemplate {
+  id          String   @id @default(uuid())
+  workspaceId String
+  title       String
+  category    String   // e.g., "Training Outline", "Weekly Review"
+  content     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+// --- ONBOARDING SYSTEM ---
+
+model OnboardingTask {
+  id          String   @id @default(uuid())
+  workspaceId String
+  title       String
+  description String?
+  isRequired  Boolean  @default(true)
+  orderIndex  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  progress  OnboardingProgress[]
+}
+
+model OnboardingProgress {
+  id          String   @id @default(uuid())
+  taskId      String
+  memberId    String
+  isCompleted Boolean  @default(false)
+  completedAt DateTime?
+
+  task   OnboardingTask  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  member WorkspaceMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, memberId])
+}
